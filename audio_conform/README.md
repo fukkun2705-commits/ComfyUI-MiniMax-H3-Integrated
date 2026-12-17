@@ -1,7 +1,5 @@
-# H3 Part Audio Frame Conform (test)
+# Part Audio Frame Conform
 
-Installs as `custom_nodes/H3PartAudioFrameConform` and requires only PyTorch already available in ComfyUI.
+This component is installed together with ComfyUI-MiniMax-H3-Integrated. See the [root README](../README.md); do not install it separately.
 
-This standalone node aligns *decoded full-output* PCM to the full selected image timeline before calling the unmodified `MiniMaxH3MotionContextTrim` node. Defaults refuse corrections greater than 1% or 80ms. This is a test-stage workaround for a small (~50ms) Part2 final-output mismatch, not proof that Part boundaries are seamless. The node slightly time-scales the decoded waveform and may alter pitch marginally; verify BGM by listening. No third-party code changes.
-
-For the actual Part2 test, set `Use Clip Total=2`, Clip1/Clip2 enabled, and verify the two file input paths. Restart ComfyUI after installing.
+H3PartAudioFrameConform aligns the decoded audio to the full selected video timeline before the native Part trim. The workflow defaults limit corrections to 1% and 80 ms. Larger differences raise an error rather than silently hiding them. Small time conformation is not a guarantee that every Part boundary will be seamless.

@@ -1,5 +1,6 @@
 """Experimental H3 four-mode router for SceneSettings v1. DO NOT use as production code."""
 import json
+import math
 from pathlib import Path
 import folder_paths
 
@@ -111,6 +112,48 @@ class H3NativeAVLatentCanvas:
         print(f'[H3NativeAVLatentCanvas] video latent {tuple(samples.shape)} => {width}x{height}')
         return width,height
 
+class H3Pass2TargetCanvas:
+    """Calculate the DaSiWa H3 Pass2 canvas from the same native AV latent and scale.
+
+    No model loading, tensor allocation, VAE call or upscaling. The dimensions
+    are rounded to the 32-pixel grid, as in DaSiWa H3 Tiled Upscale v0.5.72.
+    """
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {'required': {
+            'latent': ('LATENT',),
+            'scale': ('FLOAT', {'default': 1.6, 'min': 1.0, 'max': 8.0, 'step': 0.01}),
+        }}
+    RETURN_TYPES = ('INT', 'INT')
+    RETURN_NAMES = ('width', 'height')
+    FUNCTION = 'dimensions'
+    CATEGORY = 'MiniMax H3/Scene Settings'
+
+    def dimensions(self, latent, scale):
+        samples = latent.get('samples')
+        if not getattr(samples, 'is_nested', False):
+            raise ValueError('H3 Pass2 canvas expects a native packed video/audio LATENT.')
+        members = samples.tensors
+        if len(members) != 2:
+            raise ValueError('H3 Pass2 canvas expects exactly two latent streams.')
+        video, audio = members
+        if video.ndim != 5 or tuple(video.shape[:2]) != (1, 24):
+            raise ValueError('H3 Pass2 canvas expects video [1,24,T,H,W].')
+        if audio.ndim != 4 or tuple(audio.shape[:3]) != (1, 32, 2):
+            raise ValueError('H3 Pass2 canvas expects audio [1,32,2,A].')
+        if min(video.shape[2:]) < 1 or audio.shape[-1] < 1:
+            raise ValueError('H3 Pass2 canvas expects nonempty latent streams.')
+        scale = float(scale)
+        if not math.isfinite(scale) or scale < 1.0:
+            raise ValueError('H3 Pass2 scale must be finite and at least 1.')
+        source = (int(video.shape[-1]) * 16, int(video.shape[-2]) * 16)
+        target = tuple(32 * round(s * scale / 32) for s in source)
+        if any(t < 32 or t < s for s, t in zip(source, target)):
+            raise ValueError('H3 Pass2 target must not shrink the source canvas.')
+        print(f'[H3Pass2TargetCanvas] {source[0]}x{source[1]} -> {target[0]}x{target[1]}; scale={scale:g}; calculation only')
+        return target
+
+
 class H3FLFPartStartFrame:
     """FLF2VA-only image source selection, preserving all other scene modes.
 
@@ -152,11 +195,13 @@ NODE_CLASS_MAPPINGS={
     'H3SceneModeAVRouter':H3SceneModeAVRouter,
     'H3SceneModeConditioningRouter':H3SceneModeConditioningRouter,
     'H3NativeAVLatentCanvas':H3NativeAVLatentCanvas,
+    'H3Pass2TargetCanvas':H3Pass2TargetCanvas,
     'H3FLFPartStartFrame':H3FLFPartStartFrame,
 }
 NODE_DISPLAY_NAME_MAPPINGS={
     'H3SceneModeAVRouter':'H3 Scene Mode Native AV Router (TEST)',
     'H3SceneModeConditioningRouter':'H3 Scene Mode Pass2 Conditioning Router (TEST)',
     'H3NativeAVLatentCanvas':'H3 Upscaled Latent Actual Canvas (TEST)',
+    'H3Pass2TargetCanvas':'H3 Pass2 Target Canvas',
     'H3FLFPartStartFrame':'H3 FLF2VA Previous-Part Last Frame Selector (TEST)',
 }

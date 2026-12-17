@@ -1,10 +1,5 @@
-# H3 Clip Duration Router (test)
+# Clip Duration Planner and AV Router
 
-Place this directory under `ComfyUI/custom_nodes/` and restart ComfyUI. Load the paired workflow JSON.
+This component is installed together with ComfyUI-MiniMax-H3-Integrated. See the [root README](../README.md); do not install it separately.
 
-* Reads each Scene JSON duration and `Use Clip Total` (1–7).
-* Calculates legal H3 frame counts (5 + 17n), 22-frame Motion Context trim, and applies nearest 17-frame correction **only to the last active clip**.
-* Routes images and native AUDIO from the chosen final joined clip using ComfyUI lazy inputs, avoiding later clip generation.
-* No edits to FaceRefine, FaceAutoBypass, crossfade, H3 core, or Latent Upscale.
-
-A precise target frame count is not always reachable because H3 lengths are quantized to steps of 17. Log prints expected residual. Prediction assumes 24fps and observed 22-frame trims. The router has not been run in ComfyUI.
+H3ClipDurationPlanner calculates legal H3 clip frame counts with the native frame grid and overlap. H3AVLazySelect7 selects the final active clip’s joined video/audio according to Use Clip Total (1–7). Because the frame grid is discrete, the requested and actual total durations may differ.

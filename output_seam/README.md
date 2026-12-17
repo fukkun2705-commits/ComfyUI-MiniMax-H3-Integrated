@@ -1,2 +1,5 @@
-# Output seam diagnostic
-FLF2VA Part2+ only. Replaces first output frame with final previous-part MP4 frame and blends next frames. Applied post-trim and post-VSR. No frame-count or audio changes.
+# Output Seam Helper (legacy)
+
+This component is installed together with ComfyUI-MiniMax-H3-Integrated. See the [root README](../README.md); do not install it separately.
+
+This legacy FLF2VA output-boundary helper is retained for workflows that reference its node ID. It is not connected in the V2 workflow. V2 uses the existing Part Motion Context and final-output path.
